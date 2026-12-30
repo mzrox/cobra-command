@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=COBRA Command
+GenericName=Master control
+Comment=Search and control everything — apps, files, settings, tasks, notes, music, Wi-Fi, clipboard (Meta+Space)
+Exec=@BIN@/cobra
+Icon=utilities-terminal
+Categories=Utility;System;
+Keywords=launcher;search;command;control;tasks;notes;clipboard;
+StartupWMClass=hud-command
+X-KDE-Shortcuts=Meta+Space

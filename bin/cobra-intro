@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""COBRA terminal intro — decode-in, light sweep, HUD status line (~1.4 s).
+Run `cobra-intro` any time to replay. `cobra-intro --static` prints the final frame."""
+import os, random, shutil, socket, sys, time
+
+ART = [
+    "   __________  ____  ____  ___ ",
+    "  / ____/ __ \\/ __ )/ __ \\/   |",
+    " / /   / / / / __  / /_/ / /| |",
+    "/ /___/ /_/ / /_/ / _, _/ ___ |",
+    "\\____/\\____/_____/_/ |_/_/  |_|",
+]
+PAD = "  "
+NOISE = "!<>-_\\/[]{}=+*^?#%$&01"
+H, W = len(ART), max(map(len, ART))
+FPS = 40
+
+C_START, C_END = (34, 211, 238), (79, 157, 255)     # cyan -> electric blue
+ICE, DIM = (225, 250, 255), (40, 70, 88)
+
+
+def rgb(c): return f"\x1b[38;2;{c[0]};{c[1]};{c[2]}m"
+def mix(a, b, t): return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
+def grad(x, y): return mix(C_START, C_END, min(1, (x + y * 1.5) / (W + H * 1.5)))
+
+
+def frame(front, shine=None, rnd=random.Random(1)):
+    out = []
+    for y, line in enumerate(ART):
+        row = [PAD]
+        for x in range(W):
+            ch = line[x] if x < len(line) else " "
+            if ch == " ":
+                row.append(" "); continue
+            d = x + y * 2                                  # diagonal wave
+            if d > front:                                  # not decoded yet
+                row.append(rgb(DIM) + rnd.choice(NOISE) if d < front + 14 else " ")
+            elif d > front - 4:                            # decode front: hot white
+                row.append(rgb(ICE) + ch)
+            else:
+                c = grad(x, y)
+                if shine is not None:
+                    k = max(0.0, 1 - abs(d - shine) / 5)
+                    c = mix(c, ICE, k)
+                row.append(rgb(c) + ch)
+        out.append("".join(row) + "\x1b[0m\x1b[K")
+    return out
+
+
+def draw(lines, first):
+    if not first:
+        sys.stdout.write(f"\x1b[{H}F")                     # back to top of banner
+    sys.stdout.write("\n".join(lines) + "\n")
+    sys.stdout.flush()
+
+
+def status_line():
+    host = socket.gethostname()
+    t = time.strftime("%H:%M")
+    return [("▸ ", C_START), ("SYSTEM ONLINE", ICE), ("  ·  ", DIM), (host, C_START),
+            ("  ·  ", DIM), (t, C_END), ("  ·  ", DIM), ("press ", DIM), ("Meta+/", C_START),
+            (" for shortcuts", DIM)]
+
+
+def main():
+    static = "--static" in sys.argv
+    cols = shutil.get_terminal_size((80, 24)).columns
+    if cols < W + len(PAD) or not sys.stdout.isatty():
+        static = True
+    try:
+        if static:
+            draw(frame(10 ** 6), True)
+            print(PAD + "".join(rgb(c) + s for s, c in status_line()) + "\x1b[0m")
+            return
+        sys.stdout.write("\x1b[?25l")                      # hide cursor
+        end = W + H * 2 + 6
+        first = True
+        f = -14.0
+        while f <= end:                                    # decode-in
+            draw(frame(f), first); first = False
+            f += 2.4; time.sleep(1 / FPS)
+        s = -8.0
+        while s <= end + 8:                                # light sweep
+            draw(frame(10 ** 6, s), False)
+            s += 3.0; time.sleep(1 / FPS)
+        draw(frame(10 ** 6), False)
+        sys.stdout.write(PAD)                              # typed status line
+        for text, c in status_line():
+            for ch in text:
+                sys.stdout.write(rgb(c) + ch); sys.stdout.flush()
+                time.sleep(0.004 if c == DIM else 0.009)
+        sys.stdout.write("\x1b[0m\n")
+    except KeyboardInterrupt:
+        pass
+    finally:
+        sys.stdout.write("\x1b[0m\x1b[?25h"); sys.stdout.flush()
+
+
+if __name__ == "__main__":
+    main()
