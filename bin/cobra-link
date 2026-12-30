@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# cobra-link on|off|status|url|log — the link that lets Claude Duet use COBRA's tasks, reminders, notes and payments.
+set -u
+U="cobra-link.service cobra-link-tunnel.service"
+url() {
+  for _ in $(seq 20); do
+    pub=$(curl -s http://127.0.0.1:4040/api/tunnels 2>/dev/null | python3 -c "import json,sys;t=json.load(sys.stdin)['tunnels'];print(t[0]['public_url'] if t else '')" 2>/dev/null)
+    [ -n "$pub" ] && break; sleep 0.5
+  done
+  [ -z "${pub:-}" ] && { echo "link is off (run: cobra-link on)"; return 1; }
+  echo "$pub/$(cat ~/.config/cobra-link/token)/mcp"
+}
+case "${1:-status}" in
+  on)     systemctl --user daemon-reload; systemctl --user enable --now $U && sleep 2 && echo "link on" && url >/dev/null && echo "connector URL: run  cobra-link url" ;;
+  off)    systemctl --user disable --now $U >/dev/null 2>&1; echo "link off — Duet can't reach COBRA now" ;;
+  url)    url ;;
+  copy)   url | tr -d '\n' | wl-copy --sensitive && echo "connector URL copied (it's a secret: paste it only into Claude → Connectors)" ;;
+  newkey) rm -f ~/.config/cobra-link/token; systemctl --user restart cobra-link.service; echo "new secret made — the old URL stops working; add the new one in Claude" ;;
+  log)    tail -n "${2:-30}" ~/.local/share/cobra-link/activity.log 2>/dev/null || echo "nothing yet" ;;
+  status) for u in $U; do printf '%-26s %s\n' "$u" "$(systemctl --user is-active $u)"; done ;;
+  *)      echo "usage: cobra-link on|off|status|url|copy|newkey|log [n]" ;;
+esac

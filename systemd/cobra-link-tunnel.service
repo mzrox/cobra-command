@@ -1,0 +1,14 @@
+[Unit]
+Description=COBRA link tunnel (ngrok → 127.0.0.1:47731)
+BindsTo=cobra-link.service
+After=cobra-link.service network-online.target
+
+[Service]
+ExecStart=/usr/bin/ngrok http 127.0.0.1:47731 --log=stdout --log-level=warn
+Restart=on-failure
+RestartSec=10
+Nice=10
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
