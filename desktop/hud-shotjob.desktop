@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=COBRA Screenshot to Job
+Comment=Pick a region, then choose which client job it goes into (encrypted, nothing left in Pictures)
+Exec=@BIN@/cobra-shot-job
+Icon=camera-photo
+NoDisplay=true
+X-KDE-Shortcuts=Meta+Shift+J
