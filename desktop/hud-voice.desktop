@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=COBRA Dictation
+Comment=Push-to-talk: press to start speaking, press again to type what you said (local Whisper)
+Exec=@BIN@/cobra-voice toggle
+Icon=audio-input-microphone
+NoDisplay=true
+X-KDE-Shortcuts=Meta+H
